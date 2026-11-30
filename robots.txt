@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://call19production.com/sitemap.xml
