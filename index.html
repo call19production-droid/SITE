@@ -244,8 +244,7 @@ section { padding: clamp(64px, 9vw, 140px) 0; position: relative; }
 .shot .d { display: grid; gap: 8px; }
 .shot .d p { color: var(--ink); transition: color .25s; }
 .shot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
-.svc-head { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .5fr); gap: 20px; align-items: center; }
-#reel3d { width: 100%; max-width: 420px; aspect-ratio: 1; justify-self: end; display: block; }
+.svc-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: center; }
 .shot li { color: var(--muted); transition: color .25s; }
 .shot li::before { content: "→ "; font-family: var(--mono); }
 
@@ -421,7 +420,6 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
   .shot { grid-template-columns: 44px minmax(0, 1fr); }
   .shot .d { grid-column: 2; }
   .svc-head { grid-template-columns: minmax(0, 1fr); }
-  #reel3d { max-width: 260px; justify-self: start; }
   .boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .works li { grid-template-columns: 40px minmax(0, 1fr); }
   .works .meta { grid-column: 2; text-align: left; justify-items: start; }
@@ -620,7 +618,6 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
         <p class="eyebrow mono">Services de l'agence digitale</p>
         <h2 class="title">Quatre métiers, <em class="s">une seule équipe.</em></h2>
       </div>
-      <canvas id="reel3d" aria-hidden="true"></canvas>
     </div>
     <div class="shots">
       <article class="shot"><span class="n mono">Plan 01</span><h3>Stratégie digitale</h3><div class="d"><p>Audit de votre présence en ligne et stratégie digitale sur mesure pour votre marque.</p><ul><li>Analyse de l'existant</li><li>Stratégies personnalisées</li><li>Optimisation des contenus en ligne</li></ul></div></article>
@@ -1001,7 +998,6 @@ footer .wrap { display: flex; justify-content: space-between; align-items: cente
   </div>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 document.documentElement.classList.add("js");
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1060,55 +1056,6 @@ if (!calm) document.querySelectorAll(".reels .reel").forEach(reel => {
   reel.addEventListener("pointerleave", flat);
   reel.querySelector(".play").addEventListener("click", flat);
 });
-
-// 3D: a gold film reel (WebGL) that spins, and leans toward the pointer.
-(() => {
-  const canvas = document.getElementById("reel3d");
-  if (!canvas || !window.THREE) { if (canvas) canvas.style.display = "none"; return; }
-  try {
-    const T = THREE;
-    const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    const scene = new T.Scene();
-    const cam = new T.PerspectiveCamera(34, 1, .1, 100); cam.position.set(0, 0, 9.2);
-
-    const shape = new T.Shape(); shape.absarc(0, 0, 2.4, 0, Math.PI * 2, false);
-    const hole = (x, y, r) => { const h = new T.Path(); h.absarc(x, y, r, 0, Math.PI * 2, true); shape.holes.push(h); };
-    hole(0, 0, .26);
-    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; hole(Math.cos(a) * 1.38, Math.sin(a) * 1.38, .6); }
-    const flange = new T.ExtrudeGeometry(shape, { depth: .07, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2, curveSegments: 48 });
-    const gold = new T.MeshStandardMaterial({ color: 0xdba848, metalness: .6, roughness: .3 });
-    const film = new T.MeshStandardMaterial({ color: 0x1b1713, metalness: .35, roughness: .45 });
-
-    const spin = new T.Group(), lean = new T.Group();
-    const f1 = new T.Mesh(flange, gold); f1.position.z = .46;
-    const f2 = new T.Mesh(flange, gold); f2.position.z = -.56;
-    const roll = new T.Mesh(new T.CylinderGeometry(1.85, 1.85, .92, 72), film); roll.rotation.x = Math.PI / 2;
-    const hub = new T.Mesh(new T.CylinderGeometry(.5, .5, 1.14, 32), gold); hub.rotation.x = Math.PI / 2;
-    spin.add(f1, f2, roll, hub); lean.add(spin); scene.add(lean);
-
-    scene.add(new T.AmbientLight(0xffffff, .55));
-    const key = new T.DirectionalLight(0xfff1d6, 1.9); key.position.set(4, 5, 7); scene.add(key);
-    const rim = new T.PointLight(0x2aa7b8, 1.6, 30); rim.position.set(-6, -2, 3); scene.add(rim);
-    const warm = new T.PointLight(0xc8321f, 1.3, 30); warm.position.set(3, -5, 2); scene.add(warm);
-
-    let mx = 0, my = 0, seen = true, lastY = window.scrollY, boost = 0;
-    const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (w && h) renderer.setSize(w, h, false); };
-    const draw = () => {
-      lean.rotation.y += ((-.65 + mx * .7) - lean.rotation.y) * .06;
-      lean.rotation.x += ((.28 + my * .45) - lean.rotation.x) * .06;
-      renderer.render(scene, cam);
-    };
-    size(); lean.rotation.set(.28, -.65, 0); draw();
-    if (window.ResizeObserver) new ResizeObserver(() => { size(); draw(); }).observe(canvas);
-    if (calm) return;
-    window.addEventListener("pointermove", e => { mx = e.clientX / window.innerWidth - .5; my = e.clientY / window.innerHeight - .5; }, { passive: true });
-    window.addEventListener("scroll", () => { boost = Math.min(.12, Math.abs(window.scrollY - lastY) * .002); lastY = window.scrollY; }, { passive: true });
-    new IntersectionObserver(([en]) => { seen = en.isIntersecting; }).observe(canvas);
-    const loop = () => { if (seen) { spin.rotation.z -= .006 + boost; boost *= .94; draw(); } requestAnimationFrame(loop); };
-    loop();
-  } catch (err) { canvas.style.display = "none"; }
-})();
 
 // Film cards: the card in front plays silently; the ones underneath dim and stop. A button turns the sound on.
 const cards = [...document.querySelectorAll(".card")];
